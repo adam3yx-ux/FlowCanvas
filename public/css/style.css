@@ -800,6 +800,25 @@ body {
   margin-top: 4px;
 }
 
+/* Inspector validation feedback */
+.form-input.is-invalid {
+  border-color: #dc2626;
+}
+
+.form-input.is-invalid:focus {
+  border-color: #dc2626;
+  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.15);
+}
+
+.form-help.field-error {
+  display: none;
+  color: #dc2626;
+}
+
+.form-help.field-error.visible {
+  display: block;
+}
+
 .info-callout {
   padding: 10px 12px;
   background-color: var(--bg-subtle);
