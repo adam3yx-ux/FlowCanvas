@@ -9,6 +9,79 @@
 
 import { NODE_TYPES, NODE_SCHEMAS, executeNode } from './nodes.js';
 
+const ALLOWED_INPUT_TYPES = ['number', 'text'];
+const ALLOWED_TRANSFORM_OPERATIONS = ['multiply', 'add', 'uppercase'];
+const ALLOWED_CONDITION_OPERATORS = ['>', '<', '=='];
+
+/**
+ * True for a finite number, or a non-blank string that parses to a finite number.
+ * Rejects '', null, undefined, booleans, NaN, Infinity and text like "abc".
+ */
+function isFiniteNumberValue(value) {
+  if (typeof value === 'number') return Number.isFinite(value);
+  if (typeof value === 'string') return value.trim() !== '' && Number.isFinite(Number(value));
+  return false;
+}
+
+/**
+ * Validate the settings (config) of a single node.
+ * Returns a list of readable error messages; an empty list means the config is valid.
+ * Missing Transform operation / Condition operator fall back to the node defaults
+ * ('multiply' and '>'), exactly like the Inspector and the executor do.
+ *
+ * @param {Object} node { id, type, title?, config? }
+ * @returns {Array<string>}
+ */
+export function validateNodeConfig(node) {
+  const errors = [];
+  if (!node || typeof node !== 'object') return ['Node data is missing or invalid.'];
+
+  const label = `"${node.title || node.id}"`;
+  const config = node.config === undefined ? {} : node.config;
+
+  if (config === null || typeof config !== 'object' || Array.isArray(config)) {
+    return [`Node ${label} has an invalid configuration (expected a settings object).`];
+  }
+
+  if (node.type === NODE_TYPES.INPUT) {
+    const { value, valueType } = config;
+
+    if (valueType !== undefined && !ALLOWED_INPUT_TYPES.includes(valueType)) {
+      errors.push(`Input node ${label} has an unsupported data type "${valueType}". Choose Number or Text.`);
+    }
+
+    const isBlank = value === undefined || value === null || (typeof value === 'string' && value.trim() === '');
+    if (isBlank) {
+      errors.push(`Input node ${label} has no value configured.`);
+    } else if (typeof value !== 'number' && typeof value !== 'string') {
+      errors.push(`Input node ${label} has an unsupported value. Enter a number or text.`);
+    } else if (typeof value === 'number' && !Number.isFinite(value)) {
+      errors.push(`Input node ${label} has a value that is not a valid number.`);
+    } else if (valueType === 'number' && !isFiniteNumberValue(value)) {
+      errors.push(`Input node ${label} is set to Number, but "${value}" is not a valid number.`);
+    }
+  } else if (node.type === NODE_TYPES.TRANSFORM) {
+    const op = config.operation === undefined ? 'multiply' : config.operation;
+
+    if (!ALLOWED_TRANSFORM_OPERATIONS.includes(op)) {
+      errors.push(`Transform node ${label} has an unsupported operation "${op}". Choose Multiply, Add or Uppercase.`);
+    } else if ((op === 'add' || op === 'multiply') && !isFiniteNumberValue(config.operand)) {
+      errors.push(`Transform node ${label} requires a valid numeric operand for "${op}".`);
+    }
+  } else if (node.type === NODE_TYPES.CONDITION) {
+    const operator = config.operator === undefined ? '>' : config.operator;
+
+    if (!ALLOWED_CONDITION_OPERATORS.includes(operator)) {
+      errors.push(`Condition node ${label} has an unsupported operator "${operator}". Choose >, < or ==.`);
+    }
+    if (!isFiniteNumberValue(config.threshold)) {
+      errors.push(`Condition node ${label} requires a valid numeric threshold.`);
+    }
+  }
+
+  return errors;
+}
+
 /**
  * Validate a workflow before execution.
  * 
@@ -52,21 +125,8 @@ export function validateWorkflow(workflow) {
       continue;
     }
 
-    // Config checks
-    if (node.type === NODE_TYPES.INPUT) {
-      if (node.config?.value === undefined || node.config?.value === null || node.config?.value === '') {
-        errors.push(`Input node "${node.title || node.id}" has no value configured.`);
-      }
-    } else if (node.type === NODE_TYPES.TRANSFORM) {
-      const op = node.config?.operation || 'multiply';
-      if ((op === 'add' || op === 'multiply') && (node.config?.operand === undefined || isNaN(Number(node.config?.operand)))) {
-        errors.push(`Transform node "${node.title || node.id}" requires a valid numeric operand for "${op}".`);
-      }
-    } else if (node.type === NODE_TYPES.CONDITION) {
-      if (node.config?.threshold === undefined || isNaN(Number(node.config?.threshold))) {
-        errors.push(`Condition node "${node.title || node.id}" requires a valid numeric threshold.`);
-      }
-    }
+    // Config checks (node-level settings; graph-level checks are below)
+    errors.push(...validateNodeConfig(node));
   }
 
   // 3. Validate edges
