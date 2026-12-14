@@ -94,6 +94,7 @@ export class NodeInspector {
 
       case NODE_TYPES.INPUT:
         const isNum = (config.valueType || 'number') === 'number';
+        const valueMissing = this.isInputValueInvalid(config);
         return `
           <div class="form-group">
             <label class="form-label" for="inp-input-type">Data Type</label>
@@ -107,16 +108,19 @@ export class NodeInspector {
             <input 
               type="${isNum ? 'number' : 'text'}" 
               id="inp-input-value" 
-              class="form-input" 
+              class="form-input${valueMissing ? ' is-invalid' : ''}" 
               value="${this.escapeHtml(String(config.value ?? 10))}" 
               placeholder="Enter initial value..." 
+              aria-invalid="${valueMissing ? 'true' : 'false'}"
             />
             <small class="form-help">This value is emitted to all downstream nodes.</small>
+            <small class="form-help field-error${valueMissing ? ' visible' : ''}" role="alert">Required: enter a ${isNum ? 'number' : 'value'}, or the workflow cannot run.</small>
           </div>
         `;
 
       case NODE_TYPES.TRANSFORM:
         const op = config.operation || 'multiply';
+        const operandMissing = this.isMissing(config, 'operand');
         const isTextOp = op === 'uppercase';
         return `
           <div class="form-group">
@@ -132,16 +136,19 @@ export class NodeInspector {
             <input 
               type="number" 
               id="inp-transform-operand" 
-              class="form-input" 
-              value="${this.escapeHtml(String(config.operand ?? 2))}" 
+              class="form-input${operandMissing ? ' is-invalid' : ''}" 
+              value="${this.escapeHtml(this.displayNumber(config, 'operand', 2))}" 
               step="any"
+              aria-invalid="${operandMissing ? 'true' : 'false'}"
             />
             <small class="form-help">Value used in the calculation.</small>
+            <small class="form-help field-error${operandMissing ? ' visible' : ''}" role="alert">Required: enter a number, or the workflow cannot run.</small>
           </div>
         `;
 
       case NODE_TYPES.CONDITION:
         const opComp = config.operator || '>';
+        const thresholdMissing = this.isMissing(config, 'threshold');
         return `
           <div class="form-group">
             <label class="form-label" for="inp-condition-op">Comparison Operator</label>
@@ -156,11 +163,13 @@ export class NodeInspector {
             <input 
               type="number" 
               id="inp-condition-threshold" 
-              class="form-input" 
-              value="${this.escapeHtml(String(config.threshold ?? 15))}" 
+              class="form-input${thresholdMissing ? ' is-invalid' : ''}" 
+              value="${this.escapeHtml(this.displayNumber(config, 'threshold', 15))}" 
               step="any"
+              aria-invalid="${thresholdMissing ? 'true' : 'false'}"
             />
             <small class="form-help">Value compared against incoming input data.</small>
+            <small class="form-help field-error${thresholdMissing ? ' visible' : ''}" role="alert">Required: enter a number, or the workflow cannot run.</small>
           </div>
           <div class="info-callout callout-condition">
             <strong>Branching Behavior:</strong>
@@ -191,9 +200,13 @@ export class NodeInspector {
         const newType = e.target.value;
         valInput.type = newType === 'number' ? 'number' : 'text';
         let parsedVal = valInput.value;
-        if (newType === 'number' && !isNaN(Number(parsedVal))) {
-          parsedVal = Number(parsedVal);
+        if (newType === 'number') {
+          // Text that is not a number cannot be kept as a Number value
+          parsedVal = this.parseNumberField(parsedVal);
+          if (parsedVal === undefined || Number.isNaN(parsedVal)) parsedVal = '';
+          valInput.value = parsedVal;
         }
+        this.toggleFieldError(valInput, this.isInputValueInvalid({ valueType: newType, value: parsedVal }));
         this.onUpdateNode(node.id, { valueType: newType, value: parsedVal });
       });
 
@@ -202,6 +215,7 @@ export class NodeInspector {
         if (typeSel.value === 'number') {
           val = val === '' ? '' : Number(val);
         }
+        this.toggleFieldError(valInput, this.isInputValueInvalid({ valueType: typeSel.value, value: val }));
         this.onUpdateNode(node.id, { value: val });
       });
     } else if (node.type === NODE_TYPES.TRANSFORM) {
@@ -216,7 +230,9 @@ export class NodeInspector {
       });
 
       operandInput.addEventListener('input', (e) => {
-        const operand = e.target.value === '' ? 0 : Number(e.target.value);
+        // Empty field is stored as undefined (never silently as 0) so the engine rejects it
+        const operand = this.parseNumberField(e.target.value);
+        this.toggleFieldError(operandInput, operand === undefined || Number.isNaN(operand));
         this.onUpdateNode(node.id, { operand });
       });
     } else if (node.type === NODE_TYPES.CONDITION) {
@@ -228,10 +244,46 @@ export class NodeInspector {
       });
 
       threshInput.addEventListener('input', (e) => {
-        const threshold = e.target.value === '' ? 0 : Number(e.target.value);
+        // Empty field is stored as undefined (never silently as 0) so the engine rejects it
+        const threshold = this.parseNumberField(e.target.value);
+        this.toggleFieldError(threshInput, threshold === undefined || Number.isNaN(threshold));
         this.onUpdateNode(node.id, { threshold });
       });
     }
+  }
+
+  // Empty number field -> undefined (dropped by JSON), so validateWorkflow() reports it.
+  parseNumberField(raw) {
+    return String(raw).trim() === '' ? undefined : Number(raw);
+  }
+
+  // A number field is "missing" when its key was cleared (present but undefined/NaN)
+  isMissing(config, key) {
+    return Object.prototype.hasOwnProperty.call(config, key) &&
+      (config[key] === undefined || Number.isNaN(config[key]));
+  }
+
+  displayNumber(config, key, fallback) {
+    if (this.isMissing(config, key)) return '';
+    return String(config[key] ?? fallback);
+  }
+
+  // Input value is invalid when blank, or not a number while the type is Number
+  isInputValueInvalid(config) {
+    const value = config.value;
+    if (value === undefined || value === null || String(value).trim() === '') {
+      return Object.prototype.hasOwnProperty.call(config, 'value');
+    }
+    if ((config.valueType || 'number') === 'number') return !Number.isFinite(Number(value));
+    return false;
+  }
+
+  // Show/hide the inline "Required" hint and mark the field as invalid
+  toggleFieldError(inputEl, invalid) {
+    const hint = inputEl.parentElement.querySelector('.field-error');
+    if (hint) hint.classList.toggle('visible', invalid);
+    inputEl.classList.toggle('is-invalid', invalid);
+    inputEl.setAttribute('aria-invalid', invalid ? 'true' : 'false');
   }
 
   escapeHtml(str) {

@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test test/engine.test.js test/server.test.js"
+    "test": "node --test test/engine.test.js test/server.test.js test/nodeConfig.test.js"
   },
   "keywords": [
     "workflow",
