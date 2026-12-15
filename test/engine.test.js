@@ -347,3 +347,201 @@ test('Connection Validator - Blocks self-connections, invalid ports, duplicates,
   assert.equal(wouldCreateCycle(nodes, edges, 'o', 's'), true);
   assert.equal(validateConnection(nodes, edges, 'i', 'out', 's', 'out').valid, false);
 });
+// ---------------------------------------------------------------------------
+// Loop & Math verification: edge cases not covered above
+// ---------------------------------------------------------------------------
+function chain(inputConfig, x) {
+  return {
+    nodes: [
+      { id: 's', type: NODE_TYPES.START },
+      { id: 'i', type: NODE_TYPES.INPUT, config: inputConfig },
+      x,
+      { id: 'o', type: NODE_TYPES.OUTPUT }
+    ],
+    edges: [
+      { id: 'e1', sourceNodeId: 's', sourcePortId: 'out', targetNodeId: 'i', targetPortId: 'in' },
+      { id: 'e2', sourceNodeId: 'i', sourcePortId: 'out', targetNodeId: x.id, targetPortId: 'in' },
+      { id: 'e3', sourceNodeId: x.id, sourcePortId: 'out', targetNodeId: 'o', targetPortId: 'in' }
+    ]
+  };
+}
+
+function mathWithPortB(aValue, bValue, operation) {
+  return {
+    nodes: [
+      { id: 's', type: NODE_TYPES.START },
+      { id: 'a', type: NODE_TYPES.INPUT, config: { value: aValue, valueType: 'number' } },
+      { id: 'b', type: NODE_TYPES.INPUT, config: { value: bValue, valueType: 'number' } },
+      { id: 'm', type: NODE_TYPES.MATH, config: { operation } },
+      { id: 'o', type: NODE_TYPES.OUTPUT }
+    ],
+    edges: [
+      { id: 'e1', sourceNodeId: 's', sourcePortId: 'out', targetNodeId: 'a', targetPortId: 'in' },
+      { id: 'e2', sourceNodeId: 's', sourcePortId: 'out', targetNodeId: 'b', targetPortId: 'in' },
+      { id: 'e3', sourceNodeId: 'a', sourcePortId: 'out', targetNodeId: 'm', targetPortId: 'in' },
+      { id: 'e4', sourceNodeId: 'b', sourcePortId: 'out', targetNodeId: 'm', targetPortId: 'b' },
+      { id: 'e5', sourceNodeId: 'm', sourcePortId: 'out', targetNodeId: 'o', targetPortId: 'in' }
+    ]
+  };
+}
+
+test('Math Node - add and multiply, negatives, decimals, float rounding', async () => {
+  const cases = [
+    [10, 'add', 3, 13],
+    [6, 'multiply', -2, -12],
+    [0.1, 'add', 0.2, 0.3], // float noise rounded away
+    [-4, 'subtract', -6, 2],
+    [7, 'divide', 2, 3.5],
+    [-9, 'divide', 3, -3]
+  ];
+  for (const [a, operation, operand, expected] of cases) {
+    const res = await executeWorkflow(
+      chain({ value: a, valueType: 'number' }, { id: 'm', type: NODE_TYPES.MATH, config: { operation, operand } })
+    );
+    assert.equal(res.success, true, `${a} ${operation} ${operand}`);
+    assert.equal(res.finalOutputs['o'].value, expected, `${a} ${operation} ${operand}`);
+  }
+});
+
+test('Math Node - 0/0 and negative/0 via port B are blocked at runtime', async () => {
+  for (const [a, b] of [[0, 0], [-5, 0]]) {
+    const res = await executeWorkflow(mathWithPortB(a, b, 'divide'));
+    assert.equal(res.success, false, `${a} / ${b}`);
+    assert.equal(res.executionError, true);
+    assert.match(res.error, /Division by zero/i);
+  }
+});
+
+test('Math Node - unknown operation and missing operand are rejected at validation', async () => {
+  const unknownOp = await executeWorkflow(
+    chain({ value: 1, valueType: 'number' }, { id: 'm', type: NODE_TYPES.MATH, config: { operation: 'power', operand: 2 } })
+  );
+  assert.equal(unknownOp.success, false);
+  assert.equal(unknownOp.validationFailed, true);
+  assert.match(unknownOp.errors[0], /unsupported operation/i);
+
+  const noOperand = await executeWorkflow(
+    chain({ value: 1, valueType: 'number' }, { id: 'm', type: NODE_TYPES.MATH, config: { operation: 'add' } })
+  );
+  assert.equal(noOperand.success, false);
+  assert.equal(noOperand.validationFailed, true);
+  assert.match(noOperand.errors[0], /requires a valid numeric operand/i);
+});
+
+test('Loop Node - iterations exactly MAX_LOOP_ITERATIONS is accepted', async () => {
+  const res = await executeWorkflow(
+    chain({ value: 0 }, { id: 'l', type: NODE_TYPES.LOOP, config: { mode: 'repeat', iterations: MAX_LOOP_ITERATIONS, stepOperation: 'add', stepOperand: 1 } })
+  );
+  assert.equal(res.success, true);
+  assert.equal(res.finalOutputs['o'].value, MAX_LOOP_ITERATIONS);
+});
+
+test('Loop Node - iterations 0, negative and non-integer are rejected', async () => {
+  for (const iterations of [0, -1, 2.5]) {
+    const res = await executeWorkflow(
+      chain({ value: 0 }, { id: 'l', type: NODE_TYPES.LOOP, config: { mode: 'repeat', iterations, stepOperation: 'add', stepOperand: 1 } })
+    );
+    assert.equal(res.success, false, `iterations ${iterations}`);
+    assert.equal(res.validationFailed, true);
+    assert.match(res.errors[0], /between 1 and 100/);
+  }
+});
+
+test('Loop Node - repeat mode with multiply', async () => {
+  const res = await executeWorkflow(
+    chain({ value: 1 }, { id: 'l', type: NODE_TYPES.LOOP, config: { mode: 'repeat', iterations: 10, stepOperation: 'multiply', stepOperand: 2 } })
+  );
+  assert.equal(res.success, true);
+  assert.equal(res.finalOutputs['o'].value, 1024);
+});
+
+test('Loop Node - non-numeric input with add is rejected at runtime', async () => {
+  const res = await executeWorkflow(
+    chain({ value: 'abc', valueType: 'text' }, { id: 'l', type: NODE_TYPES.LOOP, config: { mode: 'repeat', iterations: 3, stepOperation: 'add', stepOperand: 1 } })
+  );
+  assert.equal(res.success, false);
+  assert.equal(res.executionError, true);
+  assert.match(res.error, /requires numeric input/i);
+});
+
+test('Loop Node - forEach mode processes each item', async () => {
+  const res = await executeWorkflow(
+    chain({ value: '1,2,3', valueType: 'text' }, { id: 'l', type: NODE_TYPES.LOOP, config: { mode: 'forEach', stepOperation: 'add', stepOperand: 1 } })
+  );
+  assert.equal(res.success, true);
+  assert.deepEqual(res.nodeResults['l'].output, [2, 3, 4]);
+});
+
+test('Loop Node - forEach accepts exactly 100 items and rejects 101', async () => {
+  const items = n => Array.from({ length: n }, () => '1').join(',');
+  const ok = await executeWorkflow(
+    chain({ value: items(MAX_LOOP_ITERATIONS), valueType: 'text' }, { id: 'l', type: NODE_TYPES.LOOP, config: { mode: 'forEach', stepOperation: 'add', stepOperand: 1 } })
+  );
+  assert.equal(ok.success, true);
+  assert.equal(ok.nodeResults['l'].output.length, MAX_LOOP_ITERATIONS);
+
+  const tooMany = await executeWorkflow(
+    chain({ value: items(MAX_LOOP_ITERATIONS + 1), valueType: 'text' }, { id: 'l', type: NODE_TYPES.LOOP, config: { mode: 'forEach', stepOperation: 'add', stepOperand: 1 } })
+  );
+  assert.equal(tooMany.success, false);
+  assert.match(tooMany.error, /safety limit exceeded/i);
+});
+
+test('Loop Node - forEach with body subgraph collects one result per item', async () => {
+  const workflow = {
+    nodes: [
+      { id: 's', type: NODE_TYPES.START },
+      { id: 'i', type: NODE_TYPES.INPUT, config: { value: '1,2,3', valueType: 'text' } },
+      { id: 'l', type: NODE_TYPES.LOOP, config: { mode: 'forEach' } },
+      { id: 'm', type: NODE_TYPES.MATH, config: { operation: 'multiply', operand: 2 } },
+      { id: 'o', type: NODE_TYPES.OUTPUT }
+    ],
+    edges: [
+      { id: 'e1', sourceNodeId: 's', sourcePortId: 'out', targetNodeId: 'i', targetPortId: 'in' },
+      { id: 'e2', sourceNodeId: 'i', sourcePortId: 'out', targetNodeId: 'l', targetPortId: 'in' },
+      { id: 'e3', sourceNodeId: 'l', sourcePortId: 'body', targetNodeId: 'm', targetPortId: 'in' },
+      { id: 'e4', sourceNodeId: 'l', sourcePortId: 'out', targetNodeId: 'o', targetPortId: 'in' }
+    ]
+  };
+  const res = await executeWorkflow(workflow);
+  assert.equal(res.success, true);
+  assert.deepEqual(res.nodeResults['l'].output, [2, 4, 6]);
+});
+
+// ---------------------------------------------------------------------------
+// Known bugs: recorded as TODO so CI stays green. Remove `todo` once fixed.
+// ---------------------------------------------------------------------------
+test('BUG - Math overflow should not succeed with Infinity', { todo: 'returns Infinity as success' }, async () => {
+  const res = await executeWorkflow(
+    chain({ value: 1e308, valueType: 'number' }, { id: 'm', type: NODE_TYPES.MATH, config: { operation: 'multiply', operand: 10 } })
+  );
+  assert.equal(res.success, false);
+});
+
+test('BUG - Math tiny result should not be rounded to 0', { todo: '1 / 1e11 returns 0 (toFixed(10))' }, async () => {
+  const res = await executeWorkflow(
+    chain({ value: 1, valueType: 'number' }, { id: 'm', type: NODE_TYPES.MATH, config: { operation: 'divide', operand: 1e11 } })
+  );
+  assert.ok(!res.success || res.finalOutputs['o'].value !== 0);
+});
+
+test('BUG - blank operand " " should be rejected at validation', { todo: 'Number(" ") is 0, passes validation' }, async () => {
+  const res = await executeWorkflow(
+    chain({ value: 5, valueType: 'number' }, { id: 'm', type: NODE_TYPES.MATH, config: { operation: 'add', operand: ' ' } })
+  );
+  assert.equal(res.validationFailed, true);
+});
+
+test('BUG - Loop multiply overflow should not succeed with Infinity', { todo: '100 x 10000 returns Infinity' }, async () => {
+  const res = await executeWorkflow(
+    chain({ value: 1 }, { id: 'l', type: NODE_TYPES.LOOP, config: { mode: 'repeat', iterations: 100, stepOperation: 'multiply', stepOperand: 10000 } })
+  );
+  assert.equal(res.success, false);
+});
+
+test('BUG - Loop unknown stepOperation should be rejected', { todo: 'subtract is silently ignored' }, async () => {
+  const res = await executeWorkflow(
+    chain({ value: 10 }, { id: 'l', type: NODE_TYPES.LOOP, config: { mode: 'repeat', iterations: 3, stepOperation: 'subtract', stepOperand: 1 } })
+  );
+  assert.equal(res.validationFailed, true);
+});
