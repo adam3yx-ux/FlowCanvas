@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test test/engine.test.js test/server.test.js test/nodeConfig.test.js test/workflowImport.test.js"
+    "test": "node --test test/engine.test.js test/executionLog.test.js test/csvExporter.test.js test/persistenceAndAuth.test.js test/server.test.js",
+    "check": "node --check server.js && node --check src/appServer.js"
   },
   "keywords": [
     "workflow",

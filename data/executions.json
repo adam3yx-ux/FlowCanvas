@@ -1,0 +1,219 @@
+[
+  {
+    "id": "exec_fd648732-6f2a-4e0e-96f9-5aea440513be",
+    "workflowId": null,
+    "workflowName": "Required Demo: Multiply & Condition (>15)",
+    "ownerId": "user-adam",
+    "triggerType": "manual",
+    "status": "failed",
+    "startedAt": "2026-12-07T19:14:19.584Z",
+    "completedAt": "2026-12-07T19:14:19.629Z",
+    "durationMs": 45,
+    "inputPayload": null,
+    "finalOutputs": {},
+    "logs": [
+      {
+        "step": 1,
+        "nodeId": "node_1796670690083_735",
+        "nodeTitle": "Form Trigger",
+        "nodeType": "form_trigger",
+        "success": false,
+        "details": "Node \"Form Trigger\" form validation failed: Field \"Adam\" (Fnamw) is required. Field \"Abdelazim\" (Lname) is required. Field \"241000616\" (ID) is required.",
+        "timestamp": "10:14:19 PM"
+      }
+    ],
+    "error": "Node \"Form Trigger\" form validation failed: Field \"Adam\" (Fnamw) is required. Field \"Abdelazim\" (Lname) is required. Field \"241000616\" (ID) is required."
+  },
+  {
+    "id": "exec_6b12e007-1829-452d-bd9c-f8976a3135e9",
+    "workflowId": null,
+    "workflowName": "Required Demo: Multiply & Condition (>15)",
+    "ownerId": "user-adam",
+    "triggerType": "form",
+    "status": "success",
+    "startedAt": "2026-12-07T19:14:41.052Z",
+    "completedAt": "2026-12-07T19:14:41.053Z",
+    "durationMs": 0,
+    "inputPayload": {
+      "Fnamw": "Adam",
+      "Lname": "Abdelazim",
+      "ID": 241000616
+    },
+    "finalOutputs": {},
+    "logs": [
+      {
+        "step": 1,
+        "nodeId": "node_1796670690083_735",
+        "nodeTitle": "Form Trigger",
+        "nodeType": "form_trigger",
+        "success": true,
+        "output": {
+          "Fnamw": "Adam",
+          "Lname": "Abdelazim",
+          "ID": 241000616
+        },
+        "details": "Form submitted with values: {\"Fnamw\":\"Adam\",\"Lname\":\"Abdelazim\",\"ID\":241000616}",
+        "timestamp": "10:14:41 PM"
+      }
+    ],
+    "error": null
+  },
+  {
+    "id": "exec_acd837af-2165-4d91-baf5-3bd76e35cc23",
+    "workflowId": null,
+    "workflowName": "Required Demo: Multiply & Condition (>15)",
+    "ownerId": "user-adam",
+    "triggerType": "form",
+    "status": "success",
+    "startedAt": "2026-12-07T19:14:45.068Z",
+    "completedAt": "2026-12-07T19:14:45.068Z",
+    "durationMs": 0,
+    "inputPayload": {
+      "Fnamw": "Adam",
+      "Lname": "Abdelazim",
+      "ID": 241000616
+    },
+    "finalOutputs": {},
+    "logs": [
+      {
+        "step": 1,
+        "nodeId": "node_1796670690083_735",
+        "nodeTitle": "Form Trigger",
+        "nodeType": "form_trigger",
+        "success": true,
+        "output": {
+          "Fnamw": "Adam",
+          "Lname": "Abdelazim",
+          "ID": 241000616
+        },
+        "details": "Form submitted with values: {\"Fnamw\":\"Adam\",\"Lname\":\"Abdelazim\",\"ID\":241000616}",
+        "timestamp": "10:14:45 PM"
+      }
+    ],
+    "error": null
+  },
+  {
+    "id": "exec_5c32a057-d116-4a37-b1c2-78eb38f6d2f2",
+    "workflowId": null,
+    "workflowName": "Required Demo: Multiply & Condition (>15)",
+    "ownerId": "user-adam",
+    "triggerType": "form",
+    "status": "success",
+    "startedAt": "2026-12-07T19:16:07.892Z",
+    "completedAt": "2026-12-07T19:16:07.892Z",
+    "durationMs": 0,
+    "inputPayload": {
+      "Fnamw": "Adam",
+      "Lname": "Abdelazim",
+      "ID": 241000616
+    },
+    "finalOutputs": {
+      "node_1796670907201_407": {
+        "title": "Output",
+        "value": {
+          "Fnamw": "Adam",
+          "Lname": "Abdelazim",
+          "ID": 241000616
+        }
+      }
+    },
+    "logs": [
+      {
+        "step": 1,
+        "nodeId": "node_1796670690083_735",
+        "nodeTitle": "Form Trigger",
+        "nodeType": "form_trigger",
+        "success": true,
+        "output": {
+          "Fnamw": "Adam",
+          "Lname": "Abdelazim",
+          "ID": 241000616
+        },
+        "details": "Form submitted with values: {\"Fnamw\":\"Adam\",\"Lname\":\"Abdelazim\",\"ID\":241000616}",
+        "timestamp": "10:16:07 PM"
+      },
+      {
+        "step": 2,
+        "nodeId": "node_1796670907201_407",
+        "nodeTitle": "Output",
+        "nodeType": "output",
+        "success": true,
+        "output": {
+          "Fnamw": "Adam",
+          "Lname": "Abdelazim",
+          "ID": 241000616
+        },
+        "details": "Final output recorded: {\"Fnamw\":\"Adam\",\"Lname\":\"Abdelazim\",\"ID\":241000616}",
+        "timestamp": "10:16:07 PM"
+      }
+    ],
+    "error": null
+  },
+  {
+    "id": "exec_d2a6df3e-5d2e-44fb-9297-db88dd68097c",
+    "workflowId": null,
+    "workflowName": "Form Trigger Demo: Order Total Check",
+    "ownerId": "user-adam",
+    "triggerType": "form",
+    "status": "success",
+    "startedAt": "2026-12-07T19:17:35.343Z",
+    "completedAt": "2026-12-07T19:17:35.344Z",
+    "durationMs": 1,
+    "inputPayload": {
+      "amount": 10,
+      "customer": "Adam"
+    },
+    "finalOutputs": {
+      "node-out-true": {
+        "title": "Approved Total",
+        "value": 30
+      }
+    },
+    "logs": [
+      {
+        "step": 1,
+        "nodeId": "node-form",
+        "nodeTitle": "Order Form",
+        "nodeType": "form_trigger",
+        "success": true,
+        "output": {
+          "amount": 10,
+          "customer": "Adam"
+        },
+        "details": "Form submitted with values: {\"amount\":10,\"customer\":\"Adam\"}",
+        "timestamp": "10:17:35 PM"
+      },
+      {
+        "step": 2,
+        "nodeId": "node-math",
+        "nodeTitle": "Multiply Price (×3)",
+        "nodeType": "math",
+        "success": true,
+        "output": 30,
+        "details": "Math (multiply): 10 × 3 = 30",
+        "timestamp": "10:17:35 PM"
+      },
+      {
+        "step": 3,
+        "nodeId": "node-cond",
+        "nodeTitle": "Total > 25?",
+        "nodeType": "condition",
+        "success": true,
+        "output": 30,
+        "details": "Condition evaluated: 30 > 25 is TRUE. Taking [TRUE] branch.",
+        "timestamp": "10:17:35 PM"
+      },
+      {
+        "step": 4,
+        "nodeId": "node-out-true",
+        "nodeTitle": "Approved Total",
+        "nodeType": "output",
+        "success": true,
+        "output": 30,
+        "details": "Final output recorded: 30",
+        "timestamp": "10:17:35 PM"
+      }
+    ],
+    "error": null
+  }
+]

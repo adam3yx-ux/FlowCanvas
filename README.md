@@ -1,76 +1,92 @@
 # FlowCanvas
 
-FlowCanvas is a browser-based visual workflow builder. Users assemble a workflow from connected nodes, configure node properties, validate the graph, execute supported operations, and inspect step-by-step results.
+> **A modular, multi-user-ready visual workflow automation platform built for our university Software Engineering project.**
 
-> **Current scope:** This repository contains a working demo, not a full general-purpose automation platform. External form triggers, Google Sheets integration, native XLSX export, and loop nodes are not currently implemented.
+FlowCanvas lets users visually build workflows on an interactive canvas, configure node settings, trigger workflows via interactive forms, execute logic safely on the server, inspect execution history, and export execution traces to CSV.
 
-## Current features
-
-- Visual canvas for adding, moving, connecting, and configuring workflow nodes.
-- Node types: **Start**, **Input**, **Transform**, **Condition**, and **Output**.
-- Transform operations currently implemented: numeric addition, numeric multiplication, and text uppercase conversion.
-- Condition comparisons: greater than (`>`), less than (`<`), and equality (`==`), with True/False branches.
-- Workflow validation, including Start-node checks, configuration/connection checks, and cycle detection. Cyclic workflows are rejected; there is no Loop node.
-- Workflow execution trace, output display, and error reporting.
-- Import/export of workflow definitions as JSON.
-- Built-in sample workflows for numeric branches and text transformation.
-
-## Technology
-
-- HTML, CSS, and browser JavaScript ES modules.
-- Node.js built-in `http`, `fs`, and `path` modules for the local static server.
-- Node.js built-in test runner (`node:test`).
-- No third-party runtime dependencies are declared in `package.json`.
-
-## Requirements
-
-- Node.js 18 or later recommended.
-- A modern browser with ES module support.
-
-## Run locally
-
-```bash
-npm install
-npm start
-```
-
-Open `http://127.0.0.1:3000` in your browser. To use another port, set the `PORT` environment variable before starting the server.
-
-## Run tests
-
-```bash
-npm test
-```
-
-The current automated tests cover the workflow engine's sample paths and selected validation cases, plus static-server responses. See [Test Plan](docs/testing/TEST-PLAN.md).
-
-## Repository guide
-
-- `public/` — browser UI, canvas, node definitions, workflow engine, and UI panels.
-- `server.js` — zero-dependency local static HTTP server.
-- `test/` — automated Node.js tests.
-- `docs/` — requirements, design diagrams, testing, and project management documentation.
-
-## Documentation
-
-- [Project Documentation](docs/PROJECT-DOCUMENTATION.md)
-- [Software Requirements Specification](docs/requirements/SRS.md)
-- [System Diagrams](docs/diagrams/README.md)
-- [Test Plan](docs/testing/TEST-PLAN.md)
-- [Project Backlog](docs/management/PROJECT-BACKLOG.md)
-- [Milestones](docs/management/MILESTONES.md)
-- [Scrum Meeting Notes](docs/management/SCRUM-MEETINGS.md)
-- [Architecture Decision Records](docs/decisions/README.md)
-- [Task Register](docs/management/TASK-REGISTER.md)
-
-## Deployment status
-
-**Live deployment: not yet configured in this repository.** Add the verified public URL here after the team deploys and tests the application. Do not publish a placeholder as a live link.
+---
 
 ## Team
 
-The current project documentation lists Adam Abdelazim (Team Lead), Mazen El-Sayed, Mohamed El-Daghidi, Maha, and Hagar. Confirm the official roster and each member's responsibilities with the team before the final submission.
+- **Adam Abdelazim** — Team Leader (Database & Authentication Owner)
+- **Mazen El-Sayed** — Math Node & Loop Node / Execution Safety
+- **Mohamed El-Daghidi** — Visual Canvas & Connection Validation
+- **Maha** — Form Trigger & Input Validation
+- **Hagar** — Execution History & CSV Export
 
-## Contribution workflow
+---
 
-For each feature or fix, create a dedicated branch, make focused commits, run `npm test`, and open a Pull Request for review before merging into `main`. Each contributor should implement and be able to explain their own work. See the course's Phase 2 instructions for the required minimum feature contributions per student.
+## Quick Start (Windows)
+
+FlowCanvas has **zero external runtime dependencies** and runs on Node.js 20+.
+
+```powershell
+cd C:\Users\asus\.gemini\antigravity\scratch\flowcanvas
+npm start
+```
+
+Open in your browser:
+```
+http://127.0.0.1:3000
+```
+*(or `http://localhost:3000`)*
+
+---
+
+## Running Automated Tests
+
+```powershell
+npm test
+```
+
+Syntax check:
+```powershell
+npm run check
+```
+
+---
+
+## Core Capabilities (Phase 2)
+
+- **8 Node Types:**
+  - **Start** — Entry trigger
+  - **Input** — Configurable numeric or text parameter
+  - **Form Trigger** — Configurable form fields with client & server validation
+  - **Transform** — `add`, `multiply`, `uppercase`, `lowercase`, `trim`
+  - **Math** — `add`, `subtract`, `multiply`, `divide` (with optional port B and divide-by-zero protection)
+  - **Condition** — `>`, `<`, `>=`, `<=`, `==`, `!=` with genuine `True` and `False` branches
+  - **Loop** — `repeat` and `forEach` modes with strict `MAX_LOOP_ITERATIONS = 100` and `MAX_EXECUTION_STEPS = 500` guards
+  - **Output** — Displays final workflow output
+- **Visual Canvas:** Dotted grid, drag-and-drop nodes, zoom/fit controls, dynamic SVG bezier edges, live port & cycle validation.
+- **Form Runner:** Generates a dynamic submission form from the active workflow's Form Trigger or Input nodes and submits to `POST /api/forms/:workflowId/submit`.
+- **Persistence & Multi-User Isolation:** Repository boundary (`File*`, `InMemory*`, and `Supabase*` adapter skeleton) enforcing per-user ownership on the backend (`401`/`403`). Runs locally in `AUTH_MODE=demo` with a Demo Account switcher until Adam connects live Supabase credentials.
+- **Execution History & CSV Export:** Tracks every run with timestamps, status, duration, outputs, and errors; exports RFC 4180 UTF-8 BOM `.csv` files supporting both **Arabic** and **English** text.
+
+---
+
+## Environment Variables
+
+See [`.env.example`](./.env.example).
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `PORT` | `3000` | Server port |
+| `HOST` | `127.0.0.1` | Host interface (`0.0.0.0` in cloud PaaS) |
+| `AUTH_MODE` | `demo` | `demo` (local switcher) or `supabase` (JWT verification) |
+| `STORAGE_DRIVER` | `file` | `file`, `memory`, or `supabase` |
+| `SUPABASE_URL` | `""` | Supabase Project URL |
+| `SUPABASE_ANON_KEY` | `""` | Supabase Anon Key |
+| `SUPABASE_SERVICE_ROLE_KEY` | `""` | Optional server key |
+
+---
+
+## Documentation Index
+
+- [Project Documentation](./docs/PROJECT-DOCUMENTATION.md)
+- [API Documentation](./docs/API-DOCUMENTATION.md)
+- [UML & System Diagrams](./docs/diagrams/README.md)
+- [Requirements Specification (SRS)](./docs/requirements/README.md)
+- [Architecture Decisions (ADRs)](./docs/decisions/README.md)
+- [Supabase Integration Guide (For Adam)](./docs/SUPABASE-INTEGRATION-GUIDE.md)
+- [Deployment Guide](./docs/DEPLOYMENT.md)
+- [Task Register](./docs/docs/management/TASK-REGISTER.md)

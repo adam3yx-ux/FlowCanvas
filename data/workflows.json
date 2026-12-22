@@ -1,0 +1,120 @@
+[
+  {
+    "id": "wf_647881fe-80ec-4606-97f2-b402dc101d68",
+    "ownerId": "user-mazen",
+    "name": "Form Trigger Demo: Order Total Check",
+    "description": "",
+    "graph": {
+      "nodes": [
+        {
+          "id": "node-form",
+          "type": "form_trigger",
+          "title": "Order Form",
+          "position": {
+            "x": 73,
+            "y": 168
+          },
+          "config": {
+            "formTitle": "Order Evaluation Form",
+            "fields": [
+              {
+                "name": "amount",
+                "label": "Order Quantity",
+                "type": "number",
+                "required": true,
+                "defaultValue": 10
+              },
+              {
+                "name": "customer",
+                "label": "Customer Name",
+                "type": "text",
+                "required": true,
+                "defaultValue": "Adam"
+              }
+            ]
+          }
+        },
+        {
+          "id": "node-math",
+          "type": "math",
+          "title": "Multiply Price (×3)",
+          "position": {
+            "x": 330,
+            "y": 170
+          },
+          "config": {
+            "operation": "multiply",
+            "operand": 3,
+            "inputField": "amount"
+          }
+        },
+        {
+          "id": "node-cond",
+          "type": "condition",
+          "title": "Total > 25?",
+          "position": {
+            "x": 580,
+            "y": 170
+          },
+          "config": {
+            "operator": ">",
+            "threshold": 25
+          }
+        },
+        {
+          "id": "node-out-true",
+          "type": "output",
+          "title": "Approved Total",
+          "position": {
+            "x": 840,
+            "y": 100
+          },
+          "config": {}
+        },
+        {
+          "id": "node-out-false",
+          "type": "output",
+          "title": "Below Minimum",
+          "position": {
+            "x": 840,
+            "y": 260
+          },
+          "config": {}
+        }
+      ],
+      "edges": [
+        {
+          "id": "e1",
+          "sourceNodeId": "node-form",
+          "sourcePortId": "out",
+          "targetNodeId": "node-math",
+          "targetPortId": "in"
+        },
+        {
+          "id": "e2",
+          "sourceNodeId": "node-math",
+          "sourcePortId": "out",
+          "targetNodeId": "node-cond",
+          "targetPortId": "in"
+        },
+        {
+          "id": "e3",
+          "sourceNodeId": "node-cond",
+          "sourcePortId": "true",
+          "targetNodeId": "node-out-true",
+          "targetPortId": "in"
+        },
+        {
+          "id": "e4",
+          "sourceNodeId": "node-cond",
+          "sourcePortId": "false",
+          "targetNodeId": "node-out-false",
+          "targetPortId": "in"
+        }
+      ]
+    },
+    "isPublic": false,
+    "createdAt": "2026-12-07T19:18:23.384Z",
+    "updatedAt": "2026-12-07T19:18:23.384Z"
+  }
+]
