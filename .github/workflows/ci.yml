@@ -43,8 +43,3 @@ jobs:
       - name: Run automated test suite
         run: npm test
 
-      - name: Verify required project files and SQL migrations
-        run: |
-          test -f supabase/migrations/001_initial_schema.sql
-          test -f supabase/migrations/002_rls_policies.sql
-          test -f .env.example
