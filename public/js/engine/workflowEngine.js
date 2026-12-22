@@ -9,6 +9,57 @@
 
 import { NODE_TYPES, NODE_SCHEMAS, executeNode } from './nodes.js';
 
+// Check the stored graph's shape independently of execution readiness. An
+// unfinished canvas can still be saved and loaded.
+export function validateWorkflowStructure(workflow) {
+  const errors = [];
+  const isRecord = value => value !== null && typeof value === 'object' && !Array.isArray(value);
+  const isId = value => typeof value === 'string' && value.trim().length > 0;
+  if (!isRecord(workflow) || !Array.isArray(workflow.nodes) || !Array.isArray(workflow.edges)) {
+    return { valid: false, errors: ['Workflow must contain nodes and edges arrays.'] };
+  }
+
+  const nodes = new Map();
+  for (const [index, node] of workflow.nodes.entries()) {
+    if (!isRecord(node) || !isId(node.id)) {
+      errors.push(`Node ${index + 1} must have a valid ID.`);
+      continue;
+    }
+    if (nodes.has(node.id)) errors.push(`Duplicate node ID: ${node.id}.`);
+    if (typeof node.type !== 'string' || !Object.hasOwn(NODE_SCHEMAS, node.type)) {
+      errors.push(`Node ${node.id} has an unknown type.`);
+      continue;
+    }
+    if (node.title !== undefined && typeof node.title !== 'string') errors.push(`Node ${node.id} has an invalid title.`);
+    if (node.config !== undefined && !isRecord(node.config)) errors.push(`Node ${node.id} has an invalid configuration.`);
+    if (node.position !== undefined && (!isRecord(node.position) || !Number.isFinite(node.position.x) || !Number.isFinite(node.position.y))) {
+      errors.push(`Node ${node.id} has an invalid position.`);
+    }
+    nodes.set(node.id, node);
+  }
+
+  const edgeIds = new Set();
+  for (const [index, edge] of workflow.edges.entries()) {
+    if (!isRecord(edge) || !isId(edge.id)) {
+      errors.push(`Edge ${index + 1} must have a valid ID.`);
+      continue;
+    }
+    if (edgeIds.has(edge.id)) errors.push(`Duplicate edge ID: ${edge.id}.`);
+    edgeIds.add(edge.id);
+    const source = nodes.get(edge.sourceNodeId);
+    const target = nodes.get(edge.targetNodeId);
+    if (!source || !target) {
+      errors.push(`Edge ${edge.id} references a missing node.`);
+      continue;
+    }
+    if (!NODE_SCHEMAS[source.type].outputs.some(port => port.id === edge.sourcePortId) ||
+        !NODE_SCHEMAS[target.type].inputs.some(port => port.id === edge.targetPortId)) {
+      errors.push(`Edge ${edge.id} references an invalid port.`);
+    }
+  }
+  return { valid: errors.length === 0, errors };
+}
+
 const ALLOWED_INPUT_TYPES = ['number', 'text'];
 const ALLOWED_TRANSFORM_OPERATIONS = ['multiply', 'add', 'uppercase'];
 const ALLOWED_CONDITION_OPERATORS = ['>', '<', '=='];
