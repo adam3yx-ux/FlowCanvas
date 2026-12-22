@@ -8,6 +8,7 @@ import { NodeInspector } from './ui/inspector.js';
 import { ExecutionLog } from './ui/executionLog.js';
 import { SAMPLES } from './samples.js';
 import { executeWorkflow } from './engine/workflowEngine.js';
+import { importWorkflowJson } from './workflowImport.js';
 
 class FlowCanvasApp {
   constructor() {
@@ -144,19 +145,15 @@ class FlowCanvasApp {
       const reader = new FileReader();
       reader.onload = (evt) => {
         try {
-          const parsed = JSON.parse(evt.target.result);
-          if (!parsed.nodes || !parsed.edges) {
-            alert('Invalid FlowCanvas JSON format.');
-            return;
-          }
-          this.canvas.loadWorkflow(parsed);
+          importWorkflowJson(evt.target.result, workflow => this.canvas.loadWorkflow(workflow));
           this.inspector.renderEmpty();
           this.executionLog.renderReady();
           this.workflowTitleEl.textContent = 'Imported Workflow';
         } catch (err) {
-          alert('Failed to parse JSON file: ' + err.message);
+          alert('Import failed: ' + err.message);
         }
       };
+      reader.onerror = () => alert('Import failed: Unable to read the selected file.');
       reader.readAsText(file);
       e.target.value = ''; // Reset file input
     });
